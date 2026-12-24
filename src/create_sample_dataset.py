@@ -66,8 +66,6 @@ df.loc[near_failure, "vibration"] = np.clip(
 df.loc[near_failure, "engine_temperature"] += rng.normal(8.0, 2.0, near_failure.sum())
 df.loc[near_failure, "oil_temperature"] += rng.normal(6.0, 2.0, near_failure.sum())
 
-df["failure"] = labels
-
 output_path = Path("data/raw/equipment_sensor_data.csv")
 output_path.parent.mkdir(parents=True, exist_ok=True)
 df.to_csv(output_path, index=False)
@@ -78,4 +76,4 @@ maintenance.to_csv(maintenance_path, index=False)
 print(f"Dataset created successfully: {output_path}")
 print(f"Maintenance records: {maintenance_path}")
 print(df.head())
-print("Failure rate:", df["failure"].mean())
+print("Failure rate:", labels.mean())

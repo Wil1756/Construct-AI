@@ -16,6 +16,8 @@ if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
 
 from src.feature_engineering import add_features, get_feature_columns
+from src.data_loader import load_maintenance
+from src.labeling import build_failure_labels
 from src.preprocessing import clean, load_raw, save_clean
 
 MODELS_DIR = ROOT / "models"
@@ -30,6 +32,11 @@ def main():
 
     # Always rebuild cleaned data from raw so it stays in sync.
     df = clean(load_raw())
+    try:
+        maintenance = load_maintenance()
+        df = build_failure_labels(df, maintenance)
+    except FileNotFoundError:
+        pass
     save_clean(df)
 
     df = add_features(df)

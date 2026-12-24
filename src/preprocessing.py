@@ -4,7 +4,8 @@ from pathlib import Path
 
 import pandas as pd
 
-from .data_loader import load_raw, PROJECT_ROOT
+from .data_loader import load_maintenance, load_raw, PROJECT_ROOT
+from .labeling import build_failure_labels
 
 SENSOR_COLUMNS = [
     "engine_temperature",
@@ -57,6 +58,11 @@ def save_clean(df, path=None):
 def main():
     df = load_raw()
     cleaned = clean(df)
+    try:
+        maintenance = load_maintenance()
+        cleaned = build_failure_labels(cleaned, maintenance)
+    except FileNotFoundError:
+        pass
     out = save_clean(cleaned)
     print(f"Saved cleaned dataset to: {out}")
     print(f"Rows: {len(cleaned)}")

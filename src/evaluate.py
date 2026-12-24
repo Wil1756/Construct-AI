@@ -20,7 +20,9 @@ ROOT = Path(__file__).resolve().parents[1]
 if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
 
+from src.data_loader import load_maintenance
 from src.feature_engineering import add_features
+from src.labeling import build_failure_labels
 from src.preprocessing import clean, load_raw
 
 MODELS_DIR = ROOT / "models"
@@ -38,7 +40,12 @@ def main():
     if test_path.exists():
         test_df = pd.read_csv(test_path)
     else:
-        df = add_features(clean(load_raw()))
+        df = clean(load_raw())
+        try:
+            df = build_failure_labels(df, load_maintenance())
+        except FileNotFoundError:
+            pass
+        df = add_features(df)
         from sklearn.model_selection import train_test_split
         X = df[feature_cols]
         y = df["failure"].astype(int)
