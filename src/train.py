@@ -15,7 +15,6 @@ ROOT = Path(__file__).resolve().parents[1]
 if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
 
-from src.data_loader import load_clean
 from src.feature_engineering import add_features, get_feature_columns
 from src.preprocessing import clean, load_raw, save_clean
 
@@ -29,12 +28,9 @@ def main():
     PROCESSED_DIR.mkdir(parents=True, exist_ok=True)
     REPORTS_DIR.mkdir(parents=True, exist_ok=True)
 
-    # Ensure clean data exists.
-    try:
-        df = load_clean()
-    except FileNotFoundError:
-        df = clean(load_raw())
-        save_clean(df)
+    # Always rebuild cleaned data from raw so it stays in sync.
+    df = clean(load_raw())
+    save_clean(df)
 
     df = add_features(df)
 
