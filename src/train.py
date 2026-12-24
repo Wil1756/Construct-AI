@@ -5,10 +5,18 @@ import sys
 from pathlib import Path
 
 import joblib
+import numpy as np
 import pandas as pd
 from sklearn.ensemble import IsolationForest, RandomForestClassifier
-from sklearn.metrics import accuracy_score, f1_score, precision_score, recall_score
-from sklearn.model_selection import train_test_split
+from sklearn.metrics import (
+    accuracy_score,
+    f1_score,
+    fbeta_score,
+    precision_score,
+    recall_score,
+)
+from sklearn.model_selection import StratifiedKFold, cross_val_predict, train_test_split
+from sklearn.pipeline import make_pipeline
 from sklearn.preprocessing import StandardScaler
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -23,6 +31,23 @@ from src.preprocessing import clean, load_raw, save_clean
 MODELS_DIR = ROOT / "models"
 PROCESSED_DIR = ROOT / "data" / "processed"
 REPORTS_DIR = ROOT / "reports"
+
+
+def tune_threshold(model_factory, X, y, beta=2.0):
+    """Pick a decision threshold maximizing F-beta via out-of-fold predictions."""
+    pipe = make_pipeline(StandardScaler(), model_factory())
+    cv = StratifiedKFold(n_splits=5, shuffle=True, random_state=42)
+    oof_proba = cross_val_predict(pipe, X, y, cv=cv, method="predict_proba")[:, 1]
+
+    best_thr = 0.5
+    best_score = -1.0
+    for thr in np.linspace(0.05, 0.95, 181):
+        pred = (oof_proba >= thr).astype(int)
+        score = fbeta_score(y, pred, beta=beta, zero_division=0)
+        if score > best_score:
+            best_score = score
+            best_thr = float(thr)
+    return best_thr
 
 
 def main():
@@ -49,21 +74,32 @@ def main():
         X, y, test_size=0.2, random_state=42, stratify=y
     )
 
+    def model_factory():
+        return RandomForestClassifier(
+            n_estimators=200, random_state=42, class_weight={0: 1, 1: 3}
+        )
+
+    # Tune decision threshold on training data (out-of-fold) to favor recall.
+    threshold = tune_threshold(model_factory, X_train, y_train, beta=2.0)
+
     scaler = StandardScaler()
     X_train_s = scaler.fit_transform(X_train)
     X_test_s = scaler.transform(X_test)
 
-    model = RandomForestClassifier(
-        n_estimators=200, random_state=42, class_weight="balanced"
-    )
+    model = model_factory()
     model.fit(X_train_s, y_train)
 
-    pred = model.predict(X_test_s)
+    # Apply tuned threshold for labels.
+    train_proba = model.predict_proba(X_train_s)[:, 1]
+    test_proba = model.predict_proba(X_test_s)[:, 1]
+    pred = (test_proba >= threshold).astype(int)
+
     metrics = {
         "accuracy": float(accuracy_score(y_test, pred)),
         "precision": float(precision_score(y_test, pred, zero_division=0)),
         "recall": float(recall_score(y_test, pred, zero_division=0)),
         "f1": float(f1_score(y_test, pred, zero_division=0)),
+        "threshold": float(threshold),
         "n_train": int(len(X_train)),
         "n_test": int(len(X_test)),
     }
@@ -72,6 +108,10 @@ def main():
     joblib.dump(model, MODELS_DIR / "failure_model.joblib")
     joblib.dump(scaler, MODELS_DIR / "scaler.joblib")
     (MODELS_DIR / "feature_columns.json").write_text(json.dumps(feature_cols, indent=2))
+    (MODELS_DIR / "threshold.json").write_text(json.dumps({"threshold": threshold}, indent=2))
+    (MODELS_DIR / "decision_threshold.json").write_text(
+        json.dumps({"decision_threshold": threshold}, indent=2)
+    )
 
     # Save splits for reproducibility.
     train_df = X_train.copy()

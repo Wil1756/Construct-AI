@@ -37,6 +37,13 @@ def main():
     df = pd.read_csv(uploaded)
     st.write("Input preview", df.head())
 
+    try:
+        from src.validation import validate_input
+        validate_input(df)
+    except Exception as exc:
+        st.error(f"Invalid input: {exc}")
+        st.stop()
+
     failure_model, anomaly_model, scaler, feature_cols = load_models()
 
     labels, proba = predict(df)

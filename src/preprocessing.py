@@ -6,17 +6,18 @@ import pandas as pd
 
 from .data_loader import load_maintenance, load_raw, PROJECT_ROOT
 from .labeling import build_failure_labels
+from .validation import (
+    NON_NEGATIVE_COLUMNS,
+    REQUIRED_COLUMNS,
+    validate_input,
+)
 
-SENSOR_COLUMNS = [
-    "engine_temperature",
-    "oil_temperature",
-    "hydraulic_pressure",
-    "vibration",
-    "engine_rpm",
-    "fuel_consumption",
-    "operating_hours",
-]
+SENSOR_COLUMNS = list(REQUIRED_COLUMNS)
+NON_NEGATIVE_COLUMNS = list(NON_NEGATIVE_COLUMNS)
+REQUIRED_COLUMNS = list(REQUIRED_COLUMNS)
 TARGET_COLUMN = "failure"
+validate_sensor_data = validate_input
+validate_dataframe = validate_input
 CLEAN_PATH = PROJECT_ROOT / "data" / "processed" / "clean-equipment_data.csv"
 
 

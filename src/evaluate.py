@@ -36,6 +36,24 @@ def main():
     scaler = joblib.load(MODELS_DIR / "scaler.joblib")
     feature_cols = json.loads((MODELS_DIR / "feature_columns.json").read_text())
 
+    # Load tuned threshold if available.
+    threshold = 0.5
+    for name in ("threshold.json", "decision_threshold.json"):
+        p = MODELS_DIR / name
+        if p.exists():
+            try:
+                d = json.loads(p.read_text())
+                if isinstance(d, dict):
+                    for key in ("threshold", "decision_threshold", "value"):
+                        if key in d:
+                            threshold = float(d[key])
+                            break
+                else:
+                    threshold = float(d)
+            except (ValueError, TypeError, json.JSONDecodeError):
+                pass
+            break
+
     test_path = ROOT / "data" / "processed" / "test.csv"
     if test_path.exists():
         test_df = pd.read_csv(test_path)
@@ -59,7 +77,11 @@ def main():
     y_test = test_df["failure"].astype(int)
 
     X_test_s = scaler.transform(X_test)
-    pred = model.predict(X_test_s)
+    if hasattr(model, "predict_proba"):
+        proba = model.predict_proba(X_test_s)[:, 1]
+        pred = (proba >= threshold).astype(int)
+    else:
+        pred = model.predict(X_test_s)
 
     metrics = {
         "accuracy": float(accuracy_score(y_test, pred)),

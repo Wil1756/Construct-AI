@@ -9,10 +9,11 @@ if ROOT not in sys.path:
 import json
 
 import joblib
+import numpy as np
 import pandas as pd
 
 from src.feature_engineering import add_features
-from src.predict import predict
+from src.predict import load_threshold, predict
 
 
 class TestPrediction(unittest.TestCase):
@@ -61,6 +62,43 @@ class TestPrediction(unittest.TestCase):
         self.assertEqual(len(preds), 2)
         for p in preds:
             self.assertIn(p, (-1, 1))
+
+
+class TestTunedThreshold(unittest.TestCase):
+    def _df(self):
+        return pd.DataFrame(
+            {
+                "engine_temperature": [85.0, 105.0],
+                "oil_temperature": [90.0, 110.0],
+                "hydraulic_pressure": [180.0, 170.0],
+                "vibration": [2.0, 6.0],
+                "engine_rpm": [1800.0, 1700.0],
+                "fuel_consumption": [15.0, 14.0],
+                "operating_hours": [1000, 2000],
+            }
+        )
+
+    def test_load_threshold_returns_tuned_value(self):
+        thr = load_threshold()
+        self.assertAlmostEqual(thr, 0.25, places=6)
+
+    def test_predict_uses_tuned_threshold(self):
+        df = self._df()
+        labels, proba = predict(df)
+        expected = (np.asarray(proba) >= load_threshold()).astype(int)
+        np.testing.assert_array_equal(np.asarray(labels), expected)
+
+    def test_predict_threshold_override(self):
+        df = self._df()
+        labels, proba = predict(df, threshold=0.99)
+        expected = (np.asarray(proba) >= 0.99).astype(int)
+        np.testing.assert_array_equal(np.asarray(labels), expected)
+
+    def test_predict_rejects_invalid_input(self):
+        df = self._df()
+        df.loc[0, "vibration"] = -1.0
+        with self.assertRaises(ValueError):
+            predict(df)
 
 
 if __name__ == "__main__":
