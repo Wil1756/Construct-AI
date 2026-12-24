@@ -71,3 +71,5 @@ urllib3==2.7.0
 uvicorn==0.52.4
 wcwidth==0.8.3
 websockets==16.1.1
+
+shap==0.54.1
