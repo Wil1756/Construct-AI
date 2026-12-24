@@ -25,34 +25,39 @@ def load_models():
     return failure_model, anomaly_model, scaler, feature_cols
 
 
-st.title("Construct-AI Equipment Health Monitor")
+def main():
+    st.title("Construct-AI Equipment Health Monitor")
 
-uploaded = st.file_uploader("Upload sensor CSV", type=["csv"])
+    uploaded = st.file_uploader("Upload sensor CSV", type=["csv"])
 
-if uploaded is None:
-    st.info("Upload a CSV with the equipment sensor columns to get predictions.")
-    st.stop()
+    if uploaded is None:
+        st.info("Upload a CSV with the equipment sensor columns to get predictions.")
+        st.stop()
 
-df = pd.read_csv(uploaded)
-st.write("Input preview", df.head())
+    df = pd.read_csv(uploaded)
+    st.write("Input preview", df.head())
 
-failure_model, anomaly_model, scaler, feature_cols = load_models()
+    failure_model, anomaly_model, scaler, feature_cols = load_models()
 
-labels, proba = predict(df)
-result = df.copy()
-result["predicted_failure"] = labels
-if proba is not None:
-    result["failure_probability"] = proba
+    labels, proba = predict(df)
+    result = df.copy()
+    result["predicted_failure"] = labels
+    if proba is not None:
+        result["failure_probability"] = proba
 
-features = add_features(df.copy())
-Xs = scaler.transform(features[feature_cols])
-anomaly_flags = anomaly_model.predict(Xs)
-result["anomaly"] = anomaly_flags == -1
+    features = add_features(df.copy())
+    Xs = scaler.transform(features[feature_cols])
+    anomaly_flags = anomaly_model.predict(Xs)
+    result["anomaly"] = anomaly_flags == -1
 
-st.write("Predictions", result)
-st.download_button(
-    "Download results CSV",
-    result.to_csv(index=False).encode("utf-8"),
-    file_name="predictions.csv",
-    mime="text/csv",
-)
+    st.write("Predictions", result)
+    st.download_button(
+        "Download results CSV",
+        result.to_csv(index=False).encode("utf-8"),
+        file_name="predictions.csv",
+        mime="text/csv",
+    )
+
+
+if __name__ == "__main__":
+    main()
