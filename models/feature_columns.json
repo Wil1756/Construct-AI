@@ -1,0 +1,12 @@
+[
+  "engine_temperature",
+  "oil_temperature",
+  "hydraulic_pressure",
+  "vibration",
+  "engine_rpm",
+  "fuel_consumption",
+  "operating_hours",
+  "temp_diff",
+  "vibration_per_rpm",
+  "rpm_per_hour"
+]
