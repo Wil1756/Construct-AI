@@ -55,13 +55,13 @@ pyzmq==27.2.0
 referencing==0.37.0
 requests==2.34.2
 rpds-py==2026.6.3
-scikit-learn==1.9.1
+scikit-learn==1.10.0
 scipy==1.18.1
 seaborn==0.13.2
 six==1.17.0
 stack-data==0.6.3
 starlette==1.6.0
-streamlit==1.63.0
+streamlit==1.69.0
 threadpoolctl==3.6.0
 toml==0.10.2
 tornado==6.5.8
@@ -71,3 +71,5 @@ urllib3==2.7.0
 uvicorn==0.52.4
 wcwidth==0.8.3
 websockets==16.1.1
+
+shap==0.54.1

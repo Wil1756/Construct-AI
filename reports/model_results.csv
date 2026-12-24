@@ -1,0 +1,2 @@
+accuracy,precision,recall,f1,threshold,n_train,n_test
+0.93,0.5416666666666666,0.8125,0.65,0.24999999999999994,800,200
