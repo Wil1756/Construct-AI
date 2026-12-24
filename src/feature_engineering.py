@@ -19,6 +19,6 @@ def add_features(df):
 
 
 def get_feature_columns(df):
-    """Feature columns to use for modeling (excludes target)."""
-    cols = [c for c in df.columns if c != "failure"]
-    return cols
+    """Feature columns to use for modeling (excludes target and ids)."""
+    exclude = {"failure", "machine_id"}
+    return [c for c in df.columns if c not in exclude]
