@@ -5,7 +5,9 @@ import sys
 from pathlib import Path
 
 import joblib
+import numpy as np
 import pandas as pd
+import shap
 from sklearn.metrics import (
     accuracy_score,
     confusion_matrix,
@@ -69,6 +71,24 @@ def main():
         ).sort_values("importance", ascending=False)
         imp.to_csv(REPORTS_DIR / "feature_importance.csv", index=False)
         print("Saved feature importance.")
+
+    # SHAP summary.
+    try:
+        explainer = shap.TreeExplainer(model)
+        shap_values = explainer.shap_values(X_test_s)
+        if isinstance(shap_values, list):
+            shap_values = shap_values[1] if len(shap_values) > 1 else shap_values[0]
+        shap_values = np.asarray(shap_values)
+        if shap_values.ndim == 3:
+            shap_values = shap_values[:, :, 1]
+        mean_abs = np.abs(shap_values).mean(axis=0)
+        shap_df = pd.DataFrame(
+            {"feature": feature_cols, "mean_abs_shap": mean_abs}
+        ).sort_values("mean_abs_shap", ascending=False)
+        shap_df.to_csv(REPORTS_DIR / "shap_importance.csv", index=False)
+        print("Saved SHAP importance.")
+    except Exception as exc:
+        print(f"SHAP skipped: {exc}")
 
 
 if __name__ == "__main__":
